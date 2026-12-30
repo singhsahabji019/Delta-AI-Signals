@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "DeltaAISignalsAndroid_Source.zip"
+      - "DeltaAISignalsAndroid_Source (1).zip"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -25,7 +25,7 @@ jobs:
 
       - name: Unpack Android project
         run: |
-          unzip -q DeltaAISignalsAndroid_Source.zip -d source
+          unzip -q "DeltaAISignalsAndroid_Source (1).zip" -d source
           test -f source/DeltaAISignalsAndroid/app/build.gradle
 
       - name: Set up Gradle
