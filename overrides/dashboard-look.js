@@ -18,10 +18,10 @@ body{background:#17191e!important;color:#e7e9ed!important;font-family:Arial,syst
 #deltaExchangeDash .subtabs button.active{background:#303541}
 #deltaExchangeDash .columns{display:flex;justify-content:space-between;color:#858b96;font-size:13px;padding:0 5px 8px;border-bottom:1px solid #292d35}
 #list{display:flex!important;flex-direction:column!important;gap:0!important}
-#list>*{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:8px!important;min-height:52px!important;background:transparent!important;border:0!important;border-bottom:1px solid #2a2e36!important;border-radius:0!important;box-shadow:none!important;padding:7px 5px!important;margin:0!important;color:#e7e9ed!important;overflow:hidden!important}
+#list>*{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;flex-wrap:nowrap!important;gap:10px!important;min-height:64px!important;background:#202630!important;border:1px solid #303a48!important;border-radius:12px!important;box-shadow:0 2px 8px #0003!important;padding:9px 11px!important;margin:0 0 8px!important;color:#e7e9ed!important;overflow:hidden!important}
 #list>* > *{min-width:0!important;flex:0 1 auto!important;margin:0!important;padding:0!important}
-#list .symbol{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:2px!important;min-width:92px!important;max-width:42%!important;white-space:normal!important;line-height:1.2!important;font-size:14px!important}
-#list .day-change{display:block!important;white-space:nowrap!important;font-size:11px!important;line-height:1.15!important}
+#list .symbol{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:3px!important;min-width:104px!important;max-width:45%!important;white-space:normal!important;line-height:1.2!important;font-size:15px!important}
+#list .day-change{display:block!important;white-space:nowrap!important;font-size:11px!important;line-height:1.15!important;color:#9ca8b8!important}
 #list>* button,#list>* .badge,#list>* .signal{font-size:11px!important;padding:4px 7px!important;white-space:nowrap!important}
 #list>*:not(.symbol){font-size:12px!important;line-height:1.2!important}
 #list .symbol{font-size:17px!important;font-weight:700!important;color:#f0f1f4!important}
@@ -38,7 +38,9 @@ dash.innerHTML='<div class="top"><div class="round">◉</div><input id="deltaDas
 list.parentNode.insertBefore(dash,list);
 const foot=document.createElement('div');foot.className='foot';foot.innerHTML='<span>⌂ Home</span><span>◉ Markets</span><span>⇄ Trade</span><span>▥ Charts</span><span>▣ Portfolio</span>';list.parentNode.insertBefore(foot,list.nextSibling);
 const children=()=>Array.from(list.children);
+function cleanTradeLevels(){children().forEach(row=>{Array.from(row.querySelectorAll('*')).reverse().forEach(el=>{const t=(el.innerText||el.textContent||'').trim();if(t.length<90&&/(stop\s*loss|stoploss|target\s*[:@]|\bSL\s*[:@]|\bTP\s*[:@])/i.test(t)&&el.children.length<=2){const parent=el.parentElement;if(parent&&parent!==row&&(parent.innerText||'').trim().length<100)parent.remove();else el.remove()}})})}
 function refresh(){
+ cleanTradeLevels();
  const rows=children();let buys=0,sells=0;
  rows.forEach(el=>{const t=(el.innerText||'').toUpperCase();if(/BUY/.test(t))buys++;if(/SELL/.test(t))sells++});
  document.getElementById('deltaAdvancers').textContent='Advancers: '+buys;
@@ -46,5 +48,5 @@ function refresh(){
 }
 document.getElementById('deltaDashSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();children().forEach(el=>el.style.display=(el.innerText||'').toLowerCase().includes(q)?'':'none')});
 document.getElementById('deltaDashTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;document.querySelectorAll('#deltaDashTabs button').forEach(x=>x.classList.toggle('active',x===b));const f=b.dataset.filter;children().forEach(el=>{const t=(el.innerText||'').toUpperCase();el.style.display=(f==='all'||(f==='buy'&&t.includes('BUY'))||(f==='sell'&&t.includes('SELL')))?'':'none'})});
-refresh();new MutationObserver(refresh).observe(list,{childList:true,subtree:true});
+refresh();new MutationObserver(()=>{cleanTradeLevels();refresh()}).observe(list,{childList:true,subtree:true});
 })();
