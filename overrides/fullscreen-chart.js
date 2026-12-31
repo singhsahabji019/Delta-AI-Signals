@@ -75,12 +75,42 @@
   // OHLC strip, similar to TradingView's chart legend.
   x.font='bold 11px system-ui';x.textAlign='left';x.fillStyle='#d1d4dc';
   x.fillText('O '+fmt(last.open)+'   H '+fmt(last.high)+'   L '+fmt(last.low)+'   C '+fmt(last.close),p.l,p.t-10);
- } // Touch gestures: pinch = zoom, one-finger drag = horizontal history + vertical price pan.
- const canvas=$('deltaFsCanvas');canvas.style.touchAction='none';let pts=new Map(),lastPinch=0,lastX=0,lastY=0,priceAxisDrag=false;
- function pinchDistance(){const p=[...pts.values()];return p.length>=2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0}
- canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){lastX=e.clientX;lastY=e.clientY;const r=canvas.getBoundingClientRect();priceAxisDrag=e.clientX-r.left>r.width-82}else if(pts.size===2){priceAxisDrag=false;lastPinch=pinchDistance()}});
- canvas.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size>=2){const d=pinchDistance();if(lastPinch>0&&d>0){zoom=Math.max(.25,Math.min(8,zoom*lastPinch/d));draw()}lastPinch=d}else{const dx=e.clientX-lastX,dy=e.clientY-lastY;const rect=canvas.getBoundingClientRect();if(priceAxisDrag){priceZoom=Math.max(.3,Math.min(8,priceZoom*Math.exp(-dy*.012)))}else{pan=Math.max(0,Math.min(Math.max(0,current.length-12),pan+Math.round(dx/Math.max(1,rect.width)*Math.max(12,Math.floor(120*zoom)))));pricePan+=dy/Math.max(1,rect.height)*1.8}draw();lastX=e.clientX;lastY=e.clientY}});
- canvas.addEventListener('pointerup',e=>{pts.delete(e.pointerId);lastPinch=pts.size===2?pinchDistance():0;if(!pts.size)priceAxisDrag=false});canvas.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);lastPinch=0;priceAxisDrag=false});canvas.addEventListener('lostpointercapture',e=>{pts.delete(e.pointerId);lastPinch=0;priceAxisDrag=false});canvas.addEventListener('wheel',e=>{const r=canvas.getBoundingClientRect();if(e.clientX-r.left>r.width-82){e.preventDefault();priceZoom=Math.max(.3,Math.min(8,priceZoom*Math.exp(-e.deltaY*.002)));draw()}},{passive:false});
+  if(crosshairIndex!==null&&crosshairIndex>=0&&crosshairIndex<a.length){
+   const v=a[crosshairIndex],xx=p.l+crosshairIndex*step+step/2,yy=y(v.close);
+   x.save();x.setLineDash([3,3]);x.strokeStyle='#d1d4dc';x.lineWidth=1;x.beginPath();x.moveTo(xx,p.t);x.lineTo(xx,h-p.b);x.stroke();if(yy>=p.t&&yy<=priceBottom){x.beginPath();x.moveTo(p.l,yy);x.lineTo(w-p.r,yy);x.stroke()}x.restore();
+   x.fillStyle='#273449';x.fillRect(Math.max(p.l,Math.min(w-p.r-88,xx-44)),h-p.b+2,88,15);x.fillStyle='#fff';x.font='9px system-ui';x.textAlign='center';x.fillText(new Date(v.time*1000).toLocaleString('en-IN',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}),Math.max(p.l+44,Math.min(w-p.r-44,xx)),h-p.b+13);
+   x.fillStyle='#d1d4dc';x.font='bold 10px system-ui';x.textAlign='left';x.fillText('O '+fmt(v.open)+' H '+fmt(v.high)+' L '+fmt(v.low)+' C '+fmt(v.close)+' V '+fmt(v.volume||0),p.l,p.t+13);
+  }
+ } // Touch gestures: one finger pans, axis drags scale, two fingers zoom both axes. pinch = zoom, one-finger drag = horizontal history + vertical price pan.
+ const canvas=$('deltaFsCanvas');canvas.style.touchAction='none';let pts=new Map(),lastPinch=0,lastX=0,lastY=0,priceAxisDrag=false,timeAxisDrag=false,gestureMoved=false,longPressTimer=null,crosshairIndex=null,lastTap=0;
+ function pinchMetrics(){const p=[...pts.values()];if(p.length<2)return null;return{distance:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),centerY:(p[0].y+p[1].y)/2}}
+ function clearLongPress(){if(longPressTimer){clearTimeout(longPressTimer);longPressTimer=null}}
+ function resetChartView(){zoom=1;pan=0;pricePan=0;priceZoom=1;crosshairIndex=null;draw()}
+ function pickCrosshair(clientX){const r=canvas.getBoundingClientRect(),w=r.width,visible=Math.max(12,Math.min(current.length,Math.floor(110*zoom))),end=Math.max(1,current.length-Math.max(0,pan)),start=Math.max(0,end-visible),a=current.slice(start,end),left=10,right=76,pw=w-left-right,step=pw/Math.max(1,a.length),idx=Math.max(0,Math.min(a.length-1,Math.floor((clientX-r.left-left)/step)));crosshairIndex=idx;draw()}
+ canvas.addEventListener('pointerdown',e=>{
+  canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===1){lastX=e.clientX;lastY=e.clientY;gestureMoved=false;const r=canvas.getBoundingClientRect(),localX=e.clientX-r.left,localY=e.clientY-r.top;priceAxisDrag=localX>r.width-82;timeAxisDrag=localY>r.height-48&&!priceAxisDrag;clearLongPress();longPressTimer=setTimeout(()=>{if(pts.size===1&&!gestureMoved){pickCrosshair(e.clientX);$('deltaFsStatus').textContent='कैंडल विवरण • '+symbol+' • '+tf}},550)}
+  else if(pts.size===2){clearLongPress();priceAxisDrag=false;timeAxisDrag=false;const m=pinchMetrics();lastPinch=m?m.distance:0;lastY=m?m.centerY:0;gestureMoved=true}
+ });
+ canvas.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId))return;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size>=2){clearLongPress();const m=pinchMetrics();if(m){if(lastPinch>0&&m.distance>0)zoom=Math.max(.25,Math.min(8,zoom*lastPinch/m.distance));const dy=m.centerY-lastY;priceZoom=Math.max(.3,Math.min(8,priceZoom*Math.exp(-dy*.012)));lastPinch=m.distance;lastY=m.centerY;draw()}return}
+  const dx=e.clientX-lastX,dy=e.clientY-lastY;if(Math.abs(dx)+Math.abs(dy)>4){gestureMoved=true;clearLongPress();crosshairIndex=null}
+  const rect=canvas.getBoundingClientRect();
+  if(timeAxisDrag){zoom=Math.max(.25,Math.min(8,zoom*Math.exp(-dx*.012)))}
+  else if(priceAxisDrag){priceZoom=Math.max(.3,Math.min(8,priceZoom*Math.exp(-dy*.012)))}
+  else if(gestureMoved){pan=Math.max(0,Math.min(Math.max(0,current.length-12),pan+Math.round(dx/Math.max(1,rect.width)*Math.max(12,Math.floor(120*zoom)))));pricePan+=dy/Math.max(1,rect.height)*1.8}
+  draw();lastX=e.clientX;lastY=e.clientY
+ });
+ canvas.addEventListener('pointerup',e=>{
+  clearLongPress();const wasTap=pts.size===1&&!gestureMoved;pts.delete(e.pointerId);const m=pinchMetrics();lastPinch=m?m.distance:0;
+  if(wasTap){const now=Date.now();if(now-lastTap<350){resetChartView();lastTap=0}else{pickCrosshair(e.clientX);lastTap=now}}
+  if(!pts.size){priceAxisDrag=false;timeAxisDrag=false;gestureMoved=false}
+ });
+ canvas.addEventListener('pointercancel',e=>{clearLongPress();pts.delete(e.pointerId);lastPinch=0;priceAxisDrag=false;timeAxisDrag=false});
+ canvas.addEventListener('lostpointercapture',e=>{clearLongPress();pts.delete(e.pointerId);lastPinch=0;priceAxisDrag=false;timeAxisDrag=false});
+ canvas.addEventListener('wheel',e=>{const r=canvas.getBoundingClientRect();if(e.clientX-r.left>r.width-82){e.preventDefault();priceZoom=Math.max(.3,Math.min(8,priceZoom*Math.exp(-e.deltaY*.002)));draw()}},{passive:false});
  async function load(){
   const id=++request,s=symbol,t=tf,sec=({'5m':300,'10m':600,'30m':1800,'1h':3600,'1d':86400})[t],base=t==='10m'?'5m':t,end=Math.floor(Date.now()/1000),start=end-sec*150;
   $('deltaFsStatus').textContent='डेटा लोड हो रहा है…';
