@@ -6,6 +6,7 @@ on:
     paths:
       - "DeltaAISignalsAndroid_Source (1).zip"
       - "overrides/index.html.gz"
+      - "overrides/fullscreen-chart.js"
       - "README.md"
       - ".github/workflows/android-apk.yml"
 
@@ -30,6 +31,14 @@ jobs:
           unzip -q "DeltaAISignalsAndroid_Source (1).zip" -d source
           test -f source/DeltaAISignalsAndroid/app/build.gradle
           gzip -dc overrides/index.html.gz > source/DeltaAISignalsAndroid/app/src/main/assets/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("source/DeltaAISignalsAndroid/app/src/main/assets/index.html")
+          html = p.read_text()
+          js = Path("overrides/fullscreen-chart.js").read_text()
+          html = html.replace("</body>", "<script>\\n" + js + "\\n</script>\\n</body>")
+          p.write_text(html)
+          PY
           test -s source/DeltaAISignalsAndroid/app/src/main/assets/index.html
 
       - name: Set up Gradle
