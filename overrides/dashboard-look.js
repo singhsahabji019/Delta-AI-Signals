@@ -1,6 +1,9 @@
 (()=>{
 const css=`
 :root{color-scheme:dark}
+/* List-only dashboard; full-screen chart remains available when a coin name is tapped. */
+body #chart,body #chartContainer,body #mainChart,body #priceChart,body .chart-container,body .chart-wrapper,body .chart-card,body .tradingview-widget-container{display:none!important}
+body canvas:not(.delta-fs-canvas){display:none!important}
 body{background:#17191e!important;color:#e7e9ed!important;font-family:Arial,system-ui,sans-serif!important}
 #deltaExchangeDash{padding:12px 14px 18px;background:#17191e;color:#e7e9ed}
 #deltaExchangeDash .top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
@@ -23,6 +26,8 @@ body{background:#17191e!important;color:#e7e9ed!important;font-family:Arial,syst
 `;
 const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
 const list=document.getElementById('list');if(!list||document.getElementById('deltaExchangeDash'))return;
+document.querySelectorAll('#chart,#chartContainer,#mainChart,#priceChart,.chart-container,.chart-wrapper,.chart-card,.tradingview-widget-container').forEach(el=>{if(!el.closest('.delta-fs'))el.remove()});
+document.querySelectorAll('canvas:not(.delta-fs-canvas)').forEach(el=>{if(!el.closest('.delta-fs'))el.remove()});
 const dash=document.createElement('section');dash.id='deltaExchangeDash';
 dash.innerHTML='<div class="top"><div class="round">◉</div><input id="deltaDashSearch" placeholder="⌕  Crypto खोजें (BTCUSD)"><div class="round">⛶</div><div class="round">▣</div><div class="round">♧</div></div><div class="stats"><span id="deltaDecliners">SELL: --</span><span id="deltaAdvancers">BUY: --</span></div><div class="chips"><button class="primary active">Futures</button><button disabled>Options</button><button disabled>RWA Tokens</button></div><div class="subtabs" id="deltaDashTabs"><button class="active" data-filter="all">All Signals</button><button data-filter="buy">BUY Signals</button><button data-filter="sell">SELL Signals</button></div><div class="columns"><span>Contract / Signal</span><span>Previous day %</span></div>';
 list.parentNode.insertBefore(dash,list);
