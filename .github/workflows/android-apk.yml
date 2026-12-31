@@ -68,7 +68,7 @@ jobs:
           PY
           test -s source/DeltaAISignalsAndroid/app/src/main/assets/index.html
           echo "===== MAIN ACTIVITY SOURCE ====="
-          find source/DeltaAISignalsAndroid/app/src/main/java -name 'MainActivity.java' -exec cat {} ;
+          find source/DeltaAISignalsAndroid/app/src/main/java -name 'MainActivity.java' -print -quit | xargs -r cat
           echo "===== ANDROID MANIFEST SOURCE ====="
           cat source/DeltaAISignalsAndroid/app/src/main/AndroidManifest.xml
 
