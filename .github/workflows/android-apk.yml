@@ -7,6 +7,7 @@ on:
       - "DeltaAISignalsAndroid_Source (1).zip"
       - "overrides/index.html.gz"
       - "overrides/fullscreen-chart.js"
+      - "overrides/SignalMonitorService.java"
       - "README.md"
       - ".github/workflows/android-apk.yml"
 
@@ -67,10 +68,64 @@ jobs:
           print("App display name set to Delta Signal Pro")
           PY
           test -s source/DeltaAISignalsAndroid/app/src/main/assets/index.html
-          echo "===== MAIN ACTIVITY SOURCE ====="
-          find source/DeltaAISignalsAndroid/app/src/main/java -name 'MainActivity.java' -print -quit | xargs -r cat
-          echo "===== ANDROID MANIFEST SOURCE ====="
-          cat source/DeltaAISignalsAndroid/app/src/main/AndroidManifest.xml
+          python3 - <<'PY'
+          from pathlib import Path
+          import textwrap, wave, math, struct
+          root = Path("source/DeltaAISignalsAndroid/app/src/main")
+          java_dir = root / "java/com/deltaaisignals/app"
+          java_dir.mkdir(parents=True, exist_ok=True)
+          service_source = Path("overrides/SignalMonitorService.java").read_text()
+          (java_dir / "SignalMonitorService.java").write_text(service_source)
+          manifest = root / "AndroidManifest.xml"
+          xml = manifest.read_text()
+          permissions = [
+              "android.permission.FOREGROUND_SERVICE",
+              "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+              "android.permission.POST_NOTIFICATIONS",
+              "android.permission.WAKE_LOCK"
+          ]
+          for perm in permissions:
+              if perm not in xml:
+                  xml = xml.replace("<application", f'<uses-permission android:name="{perm}"/>\n  <application', 1)
+          if "SignalMonitorService" not in xml:
+              xml = xml.replace("</application>", '    <service android:name=".SignalMonitorService" android:exported="false" android:foregroundServiceType="dataSync"/>\n  </application>')
+          manifest.write_text(xml)
+          main = java_dir / "MainActivity.java"
+          src = main.read_text()
+          src = src.replace("import android.os.Bundle;", "import android.os.Bundle;\nimport android.os.Build;\nimport android.content.Intent;\nimport android.content.pm.PackageManager;")
+          src = src.replace("    super.onCreate(savedInstanceState);", "    super.onCreate(savedInstanceState);\n    startSignalMonitor();", 1)
+          methods = """
+            private void startSignalMonitor() {
+              if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7402);
+                return;
+              }
+              Intent service = new Intent(this, SignalMonitorService.class);
+              if (Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+            }
+            @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+              super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+              if (requestCode == 7402 && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) startSignalMonitor();
+            }
+          """
+          if "private void startSignalMonitor()" not in src:
+              anchor = "  @Override public void onBackPressed()"
+              if anchor not in src:
+                  raise SystemExit("MainActivity insertion point not found")
+              src = src.replace(anchor, textwrap.dedent(methods) + "\n" + anchor, 1)
+          main.write_text(src)
+          raw = root / "res/raw"
+          raw.mkdir(parents=True, exist_ok=True)
+          with wave.open(str(raw / "signal_beep.wav"), "wb") as wav:
+              rate = 44100
+              samples = [int(12000 * math.sin(2 * math.pi * 1050 * i / rate)) for i in range(int(rate * 0.18))]
+              samples += [0] * int(rate * 0.08)
+              samples += [int(12000 * math.sin(2 * math.pi * 1050 * i / rate)) for i in range(int(rate * 0.18))]
+              wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(rate)
+              wav.writeframes(b"".join(struct.pack("<h", v) for v in samples))
+          print("Native background service, notification permission, and beep sound added")
+          PY
+          test -s source/DeltaAISignalsAndroid/app/src/main/assets/index.html
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
