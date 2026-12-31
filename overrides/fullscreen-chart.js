@@ -20,6 +20,7 @@
  }
  $('deltaFsPrev').onclick=()=>moveSymbol(-1);
  $('deltaFsNext').onclick=()=>moveSymbol(1);
+ $('deltaFsPlayPause').onclick=()=>{if(isPlaying){isPlaying=false;stopAuto();$('deltaFsPlayPause').textContent='▶ प्ले';$('deltaFsPlayPause').setAttribute('aria-pressed','false')}else{startAuto()}};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close()});
  function draw(c){
   if(c)current=c;
