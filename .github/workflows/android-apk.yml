@@ -47,7 +47,7 @@ jobs:
               raise SystemExit("scanOne patch anchor not found")
           html = html.replace(old, new, 1)
           old_render = '<div class="symbol">${x.symbol}</div>'
-          new_render = '<div class="symbol" data-symbol="${x.symbol}">${x.symbol} <span class="day-change" style="font-size:12px;color:${x.previousDayPct==null?"#91a3bb":x.previousDayPct>=0?"#20c997":"#ff647c"}">${x.previousDayPct==null?"पिछला दिन: N/A":(x.previousDayPct>=0?"+":"")+x.previousDayPct.toFixed(2)+"%"}</span></div>'
+          new_render = '<div class="symbol" data-symbol="${x.symbol}">${x.symbol} <span class="day-change" style="display:inline-block!important;font-size:12px;font-weight:700;color:${x.previousDayPct==null?"#91a3bb":x.previousDayPct>=0?"#20c997":"#ff647c"}">${x.previousDayPct==null?"कल का बदलाव: N/A":"कल का बदलाव: "+(x.previousDayPct>=0?"+":"")+x.previousDayPct.toFixed(2)+"%"}</span></div>'
           if old_render not in html:
               raise SystemExit("symbol render anchor not found")
           html = html.replace(old_render, new_render)
