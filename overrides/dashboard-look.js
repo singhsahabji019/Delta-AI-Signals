@@ -39,8 +39,7 @@ list.parentNode.insertBefore(dash,list);
 const foot=document.createElement('div');foot.className='foot';foot.innerHTML='<span>⌂ Home</span><span>◉ Markets</span><span>⇄ Trade</span><span>▥ Charts</span><span>▣ Portfolio</span>';list.parentNode.insertBefore(foot,list.nextSibling);
 const children=()=>Array.from(list.children);
 function rearrangeRows(){children().forEach(row=>{const chartControl=Array.from(row.querySelectorAll('button,a,[role=button]')).find(el=>/chart|चार्ट देखें/i.test((el.innerText||el.textContent||'').trim()));if(chartControl)chartControl.remove();const daily=row.querySelector('.day-change');if(daily&&daily.parentElement!==row)row.appendChild(daily);row.querySelectorAll('.day-change').forEach((el,i)=>{if(i>0)el.remove()});});}
-function cleanTradeLevels(){children().forEach(row=>{Array.from(row.querySelectorAll('*')).reverse().forEach(el=>{const t=(el.innerText||el.textContent||'').trim();if(t.length<90&&/(stop\s*loss|stoploss|target\s*[:@]|\bSL\s*[:@]|\bTP\s*[:@])/i.test(t)&&el.children.length<=2){const parent=el.parentElement;if(parent&&parent!==row&&(parent.innerText||'').trim().length<100)parent.remove();else el.remove()}})})}
-function refresh(){
+function cleanTradeLevels(){}function refresh(){
  rearrangeRows();
  cleanTradeLevels();
  const rows=children();let buys=0,sells=0;
@@ -51,4 +50,22 @@ function refresh(){
 document.getElementById('deltaDashSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();children().forEach(el=>el.style.display=(el.innerText||'').toLowerCase().includes(q)?'':'none')});
 document.getElementById('deltaDashTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;document.querySelectorAll('#deltaDashTabs button').forEach(x=>x.classList.toggle('active',x===b));const f=b.dataset.filter;children().forEach(el=>{const t=(el.innerText||'').toUpperCase();el.style.display=(f==='all'||(f==='buy'&&t.includes('BUY'))||(f==='sell'&&t.includes('SELL')))?'':'none'})});
 refresh();new MutationObserver(()=>{rearrangeRows();cleanTradeLevels();refresh()}).observe(list,{childList:true,subtree:true});
+})();
+/* Dashboard card layout repair: preserve all target/price data and prevent narrow vertical columns. */
+(function(){
+ const s=document.createElement('style');
+ s.textContent=`
+ #deltaExchangeDash{max-width:100%;box-sizing:border-box}
+ #list{display:flex!important;flex-direction:column!important;gap:10px!important;width:100%!important}
+ #list>*{box-sizing:border-box!important;width:100%!important;min-width:0!important;min-height:76px!important;display:flex!important;flex-flow:row wrap!important;align-items:center!important;justify-content:space-between!important;gap:8px 12px!important;padding:12px 14px!important;margin:0!important;border:1px solid #343c49!important;border-radius:14px!important;background:linear-gradient(145deg,#242b36,#1c222c)!important;overflow:visible!important}
+ #list>* *{box-sizing:border-box!important;min-width:0}
+ #list>* .symbol{flex:1 1 42%!important;min-width:118px!important;max-width:none!important;font-size:16px!important;line-height:1.3!important;white-space:normal!important}
+ #list>* .day-change{flex:0 0 auto!important;min-width:92px!important;max-width:none!important;margin-left:auto!important;text-align:right!important;white-space:nowrap!important;font-variant-numeric:tabular-nums}
+ #list>* button,#list>* [class*=target],#list>* [class*=Target],#list>* [class*=price],#list>* [class*=Price],#list>* [class*=signal],#list>* [class*=Signal],#list>* [class*=badge]{flex:0 0 auto!important;width:auto!important;max-width:100%!important;min-width:max-content!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;line-height:1.25!important}
+ #list>* [class*=target],#list>* [class*=Target]{display:inline-flex!important;align-items:center!important;gap:4px!important;padding:5px 8px!important;border-radius:7px!important;background:#303b4a!important}
+ #list>* span,#list>* div{word-break:normal!important;overflow-wrap:normal!important}
+ #list>* [class*=symbol] + *{white-space:nowrap!important}
+ @media(max-width:390px){#list>*{gap:7px 9px!important;padding:10px!important}#list>* .symbol{min-width:105px!important;font-size:15px!important}}
+ `;
+ document.head.appendChild(s);
 })();
