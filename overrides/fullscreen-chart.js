@@ -7,7 +7,9 @@
  document.body.appendChild(panel);
  const $=id=>document.getElementById(id);
  let symbol='',tf='5m',request=0,current=[],symbolList=[],symbolIndex=-1,zoom=1,pan=0,pricePan=0,autoTimer=null,isPlaying=true;
- function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}}\n function startAuto(){stopAuto();isPlaying=true;$('deltaFsPlayPause').textContent='⏸ पॉज';$('deltaFsPlayPause').setAttribute('aria-pressed','true');if(symbolList.length>1)autoTimer=setInterval(()=>{if(!panel.hidden&&isPlaying)moveSymbol(1)},12000)}\n function close(){stopAuto();panel.hidden=true;document.body.style.overflow='';request++}
+ function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}}
+ function startAuto(){stopAuto();isPlaying=true;$('deltaFsPlayPause').textContent='⏸ पॉज';$('deltaFsPlayPause').setAttribute('aria-pressed','true');if(symbolList.length>1)autoTimer=setInterval(()=>{if(!panel.hidden&&isPlaying)moveSymbol(1)},12000)}
+ function close(){stopAuto();panel.hidden=true;document.body.style.overflow='';request++}
  $('deltaFsClose').onclick=close;
  function moveSymbol(step){
   if(!symbolList.length)return;
