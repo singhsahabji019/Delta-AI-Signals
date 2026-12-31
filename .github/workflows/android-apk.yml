@@ -37,6 +37,17 @@ jobs:
           html = p.read_text()
           js = Path("overrides/fullscreen-chart.js").read_text()
           html = html.replace("</body>", "<script>\n" + js + "\n</script>\n</body>")
+          # Add the previous completed day's percentage move to each scanned crypto.
+          old = "applyCandlePatterns(c);return {...analyze(c),symbol:p.symbol,name:p.underlying_asset_symbol||p.symbol,candles:c,chartCache:{'30m':c}}"
+          new = """applyCandlePatterns(c);let previousDayPct=null;try{let daily=await get(API+'/history/candles?resolution=1d&symbol='+encodeURIComponent(p.symbol)+'&start='+(end-4*86400)+'&end='+end);daily=(daily||[]).map(v=>({time:+v.time,open:+v.open,close:+v.close})).filter(v=>v.open>0&&Number.isFinite(v.close)).sort((a,b)=>a.time-b.time);let prev=daily.filter(v=>v.time<Math.floor(end/86400)*86400).at(-1);if(prev)previousDayPct=((prev.close-prev.open)/prev.open)*100}catch(e){}return {...analyze(c),previousDayPct,symbol:p.symbol,name:p.underlying_asset_symbol||p.symbol,candles:c,chartCache:{'30m':c}}"""
+          if old not in html:
+              raise SystemExit("scanOne patch anchor not found")
+          html = html.replace(old, new, 1)
+          old_render = '<div class="symbol">${x.symbol}</div>'
+          new_render = '<div class="symbol">${x.symbol} <span class="day-change" style="font-size:12px;color:${x.previousDayPct==null?"#91a3bb":x.previousDayPct>=0?"#20c997":"#ff647c"}">${x.previousDayPct==null?"पिछला दिन: N/A":(x.previousDayPct>=0?"+":"")+x.previousDayPct.toFixed(2)+"%"}</span></div>'
+          if old_render not in html:
+              raise SystemExit("symbol render anchor not found")
+          html = html.replace(old_render, new_render)
           p.write_text(html)
           PY
           python3 - <<'PY'
@@ -56,6 +67,10 @@ jobs:
           print("App display name set to Delta Signal Pro")
           PY
           test -s source/DeltaAISignalsAndroid/app/src/main/assets/index.html
+          echo "===== MAIN ACTIVITY SOURCE ====="
+          find source/DeltaAISignalsAndroid/app/src/main/java -name 'MainActivity.java' -exec cat {} ;
+          echo "===== ANDROID MANIFEST SOURCE ====="
+          cat source/DeltaAISignalsAndroid/app/src/main/AndroidManifest.xml
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
