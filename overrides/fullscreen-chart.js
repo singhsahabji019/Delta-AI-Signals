@@ -6,7 +6,7 @@
  panel.innerHTML='<div class="delta-fs-head"><div><div class="delta-fs-title" id="deltaFsTitle"></div><div style="font-size:12px;color:#91a3bb">फुल स्क्रीन • केवल कैंडलस्टिक</div></div><button class="delta-fs-close" id="deltaFsClose">बंद करें ✕</button></div><div class="delta-fs-tfs" id="deltaFsTfs"><label for="deltaFsTimeframe">Timeframe</label><select id="deltaFsTimeframe"><option value="5m">5 मिनट</option><option value="10m" selected>10 मिनट</option><option value="30m">30 मिनट</option><option value="1h">1 घंटा</option><option value="1d">1 दिन</option></select></div><div class="delta-fs-status" id="deltaFsStatus">डेटा लोड हो रहा है…</div><div class="delta-fs-wrap"><canvas class="delta-fs-canvas" id="deltaFsCanvas"></canvas></div><div class="delta-fs-nav"><button id="deltaFsPrev">← Previous</button><button id="deltaFsPlayPause" aria-pressed="true">⏸ पॉज</button><button id="deltaFsNext">Next →</button></div><div class="delta-fs-note">कोई इंडिकेटर नहीं—सिर्फ OHLC कैंडल्स।</div>';
  document.body.appendChild(panel);
  const $=id=>document.getElementById(id);
- let symbol='',tf='10m',request=0,current=[],symbolList=[],symbolIndex=-1,zoom=1,pan=0,pricePan=0,autoTimer=null,isPlaying=true;
+ let symbol='',tf='10m',request=0,current=[],symbolList=[],symbolIndex=-1,zoom=1,pan=0,pricePan=0,priceZoom=1,autoTimer=null,isPlaying=true;
  function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}}
  function startAuto(){stopAuto();isPlaying=true;$('deltaFsPlayPause').textContent='⏸ पॉज';$('deltaFsPlayPause').setAttribute('aria-pressed','true');if(symbolList.length>1)autoTimer=setInterval(()=>{if(!panel.hidden&&isPlaying)moveSymbol(1)},12000)}
  function close(){stopAuto();panel.hidden=true;document.body.style.overflow='';request++}
@@ -31,7 +31,7 @@
   if(!current.length){x.fillStyle='#9aa4ad';x.font='13px system-ui';x.fillText('कैंडल डेटा उपलब्ध नहीं है।',14,28);return}
   const visible=Math.max(12,Math.min(current.length,Math.floor(110*zoom))),end=Math.max(1,current.length-Math.max(0,pan)),start=Math.max(0,end-visible),a=current.slice(start,end);
   const p={l:10,r:76,t:28,b:54},volH=Math.max(36,Math.min(68,h*.14)),priceBottom=h-p.b-volH,priceH=priceBottom-p.t,pw=w-p.l-p.r;
-  const lo=Math.min(...a.map(v=>v.low)),hi=Math.max(...a.map(v=>v.high)),range=(hi-lo)||Math.max(1,hi*.002),pad=range*.08,low=lo-pad,high=hi+pad,span=high-low,shift=pricePan*span*.75;
+  const lo=Math.min(...a.map(v=>v.low)),hi=Math.max(...a.map(v=>v.high)),range=(hi-lo)||Math.max(1,hi*.002),pad=range*.08,baseLow=lo-pad,baseHigh=hi+pad,mid=(baseLow+baseHigh)/2,span=(baseHigh-baseLow)/priceZoom,low=mid-span/2,high=mid+span/2,shift=pricePan*span*.75;
   const y=v=>p.t+(high+shift-v)/span*priceH;
   const maxVol=Math.max(1,...a.map(v=>v.volume||0));
   x.font='10px system-ui';x.lineWidth=1;
@@ -74,11 +74,11 @@
   x.font='bold 11px system-ui';x.textAlign='left';x.fillStyle='#d1d4dc';
   x.fillText('O '+fmt(last.open)+'   H '+fmt(last.high)+'   L '+fmt(last.low)+'   C '+fmt(last.close),p.l,p.t-10);
  } // Touch gestures: pinch = zoom, one-finger drag = horizontal history + vertical price pan.
- const canvas=$('deltaFsCanvas');canvas.style.touchAction='none';let pts=new Map(),lastPinch=0,lastX=0,lastY=0;
+ const canvas=$('deltaFsCanvas');canvas.style.touchAction='none';let pts=new Map(),lastPinch=0,lastX=0,lastY=0,priceAxisDrag=false;
  function pinchDistance(){const p=[...pts.values()];return p.length>=2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0}
- canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){lastX=e.clientX;lastY=e.clientY}else if(pts.size===2)lastPinch=pinchDistance()});
- canvas.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size>=2){const d=pinchDistance();if(lastPinch>0&&d>0){zoom=Math.max(.25,Math.min(8,zoom*lastPinch/d));draw()}lastPinch=d}else{const dx=e.clientX-lastX,dy=e.clientY-lastY;const rect=canvas.getBoundingClientRect();pan=Math.max(0,Math.min(Math.max(0,current.length-12),pan+Math.round(dx/Math.max(1,rect.width)*Math.max(12,Math.floor(120*zoom)))));pricePan+=dy/Math.max(1,rect.height)*1.8;draw();lastX=e.clientX;lastY=e.clientY}});
- canvas.addEventListener('pointerup',e=>{pts.delete(e.pointerId);lastPinch=pts.size===2?pinchDistance():0});canvas.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);lastPinch=0});canvas.addEventListener('lostpointercapture',e=>{pts.delete(e.pointerId);lastPinch=0});
+ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){lastX=e.clientX;lastY=e.clientY;const r=canvas.getBoundingClientRect();priceAxisDrag=e.clientX-r.left>r.width-82}else if(pts.size===2){priceAxisDrag=false;lastPinch=pinchDistance()}});
+ canvas.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size>=2){const d=pinchDistance();if(lastPinch>0&&d>0){zoom=Math.max(.25,Math.min(8,zoom*lastPinch/d));draw()}lastPinch=d}else{const dx=e.clientX-lastX,dy=e.clientY-lastY;const rect=canvas.getBoundingClientRect();if(priceAxisDrag){priceZoom=Math.max(.3,Math.min(8,priceZoom*Math.exp(-dy*.012)))}else{pan=Math.max(0,Math.min(Math.max(0,current.length-12),pan+Math.round(dx/Math.max(1,rect.width)*Math.max(12,Math.floor(120*zoom)))));pricePan+=dy/Math.max(1,rect.height)*1.8}draw();lastX=e.clientX;lastY=e.clientY}});
+ canvas.addEventListener('pointerup',e=>{pts.delete(e.pointerId);lastPinch=pts.size===2?pinchDistance():0;if(!pts.size)priceAxisDrag=false});canvas.addEventListener('pointercancel',e=>{pts.delete(e.pointerId);lastPinch=0;priceAxisDrag=false});canvas.addEventListener('lostpointercapture',e=>{pts.delete(e.pointerId);lastPinch=0;priceAxisDrag=false});canvas.addEventListener('wheel',e=>{const r=canvas.getBoundingClientRect();if(e.clientX-r.left>r.width-82){e.preventDefault();priceZoom=Math.max(.3,Math.min(8,priceZoom*Math.exp(-e.deltaY*.002)));draw()}},{passive:false});
  async function load(){
   const id=++request,s=symbol,t=tf,sec=({'5m':300,'10m':600,'30m':1800,'1h':3600,'1d':86400})[t],base=t==='10m'?'5m':t,end=Math.floor(Date.now()/1000),start=end-sec*150;
   $('deltaFsStatus').textContent='डेटा लोड हो रहा है…';
@@ -95,7 +95,7 @@
  document.getElementById('list').addEventListener('click',e=>{
   const name=e.target.closest('.symbol');if(!name)return;
   symbolList=[...document.querySelectorAll('#list .card')].map(c=>({symbol:c.querySelector('.symbol')?.dataset.symbol||c.querySelector('.symbol')?.firstChild?.textContent.trim(),side:c.querySelector('.side')})).filter(x=>x.symbol&&x.side&&(x.side.classList.contains('buy')||x.side.classList.contains('sell')));
-  symbol=name.dataset.symbol||name.firstChild?.textContent.trim();symbolIndex=symbolList.findIndex(x=>x.symbol===symbol);if(symbolIndex<0){symbolList.push({symbol});symbolIndex=symbolList.length-1}tf='10m';zoom=1;pan=0;pricePan=0;$('deltaFsTitle').textContent=symbol+' • Candlestick';panel.hidden=false;document.body.style.overflow='hidden';startAuto();load();
+  symbol=name.dataset.symbol||name.firstChild?.textContent.trim();symbolIndex=symbolList.findIndex(x=>x.symbol===symbol);if(symbolIndex<0){symbolList.push({symbol});symbolIndex=symbolList.length-1}tf='10m';zoom=1;pan=0;pricePan=0;priceZoom=1;$('deltaFsTitle').textContent=symbol+' • Candlestick';panel.hidden=false;document.body.style.overflow='hidden';startAuto();load();
  });
  addEventListener('resize',()=>{if(!panel.hidden&&current.length)draw(current)});
 })();
