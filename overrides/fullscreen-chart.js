@@ -50,14 +50,14 @@
    const xx=p.l+i*step+step/2,up=v.close>=v.open,col=up?'#26a69a':'#ef5350';
    const vh=Math.max(1,(v.volume||0)/maxVol*(volH-17));
    x.globalAlpha=.55;x.fillStyle=col;x.fillRect(xx-cw/2,h-p.b+volH-vh,cw,vh);x.globalAlpha=1;
-   let engulf=false;const prev=a[i-1];
-   if(prev){const pb=prev.close<prev.open,pu=prev.close>prev.open,cb=v.close>v.open,cs=v.close<v.open;engulf=(pb&&cb&&v.open<=prev.close&&v.close>=prev.open)||(pu&&cs&&v.open>=prev.close&&v.close<=prev.open)}
-   const color=engulf?'#f5c542':col;
+   let engulf=false,engulfType='';const prev=a[i-1];
+   if(prev){const pb=prev.close<prev.open,pu=prev.close>prev.open,cb=v.close>v.open,cs=v.close<v.open;const bullish=pb&&cb&&v.open<=prev.close&&v.close>=prev.open;const bearish=pu&&cs&&v.open>=prev.close&&v.close<=prev.open;engulf=bullish||bearish;engulfType=bullish?'bullish':bearish?'bearish':''}
+   const color=engulfType==='bearish'?'#2196f3':engulfType==='bullish'?'#f5c542':col;
    x.strokeStyle=color;x.fillStyle=color;x.lineWidth=1.2;
    x.beginPath();x.moveTo(xx,y(v.high));x.lineTo(xx,y(v.low));x.stroke();
    const top=y(Math.max(v.open,v.close)),bottom=y(Math.min(v.open,v.close));
    x.fillRect(xx-cw/2,top,cw,Math.max(1,bottom-top));
-   if(engulf){x.strokeStyle='#fff0a6';x.strokeRect(xx-cw/2-.8,top-.8,cw+1.6,Math.max(2,bottom-top)+1.6)}
+   if(engulf){x.strokeStyle=engulfType==='bearish'?'#90caf9':'#fff0a6';x.strokeRect(xx-cw/2-.8,top-.8,cw+1.6,Math.max(2,bottom-top)+1.6)}
   });
   // Trade plan levels: entry, stop loss and target.
   [{key:'entry',label:'ENTRY',color:'#f5c542'},{key:'sl',label:'STOP LOSS',color:'#ef5350'},{key:'tp',label:'TARGET',color:'#26a69a'}].forEach(q=>{const v=tradeLevels[q.key];if(v==null||!Number.isFinite(v))return;const yy=y(v);if(yy<p.t||yy>priceBottom)return;x.save();x.setLineDash([6,4]);x.strokeStyle=q.color;x.lineWidth=1.5;x.beginPath();x.moveTo(p.l,yy);x.lineTo(w-p.r,yy);x.stroke();x.restore();x.fillStyle=q.color;x.fillRect(w-p.r+2,yy-9,p.r-4,18);x.fillStyle='#fff';x.font='bold 9px system-ui';x.textAlign='center';x.fillText(q.label+' '+fmt(v),w-p.r/2,yy+3)});
