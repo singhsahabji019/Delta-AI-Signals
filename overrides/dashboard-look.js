@@ -69,3 +69,19 @@ refresh();new MutationObserver(()=>{rearrangeRows();cleanTradeLevels();refresh()
  `;
  document.head.appendChild(s);
 })();
+
+/* Final responsive dashboard repair: stable two-column card header, compact signal details. */
+(()=>{const s=document.createElement('style');s.textContent=`
+#deltaExchangeDash{padding:10px 12px 14px!important;overflow-x:hidden!important}
+#deltaExchangeDash .top{gap:7px!important;margin-bottom:12px!important}#deltaExchangeDash .round{width:34px!important;height:34px!important;flex:0 0 34px!important}#deltaExchangeDash input{font-size:14px!important;padding:11px 10px!important;min-width:0!important}
+#deltaExchangeDash .stats{margin:2px 0 14px!important;padding-top:9px!important;font-size:12px!important}
+#deltaExchangeDash .chips,#deltaExchangeDash .subtabs{gap:6px!important;margin-bottom:10px!important}#deltaExchangeDash button{padding:8px 11px!important;font-size:12px!important}
+#list{width:100%!important;gap:8px!important}
+#list>*{width:100%!important;min-width:0!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;align-items:center!important;column-gap:10px!important;row-gap:7px!important;padding:11px 12px!important;margin:0!important;min-height:unset!important;border-radius:13px!important;overflow:hidden!important}
+#list>* .symbol{grid-column:1!important;grid-row:1!important;min-width:0!important;max-width:none!important;font-size:16px!important;font-weight:750!important;line-height:1.25!important;display:flex!important;align-items:flex-start!important;white-space:normal!important}
+#list>* .day-change{grid-column:2!important;grid-row:1!important;min-width:0!important;max-width:none!important;flex:none!important;margin:0!important;text-align:right!important;white-space:nowrap!important;font-size:12px!important;font-weight:750!important}
+#list>*:not(.symbol):not(.day-change){grid-column:1/-1!important;min-width:0!important;width:auto!important;max-width:100%!important;display:inline-flex!important;flex-flow:row nowrap!important;align-items:center!important;justify-self:start!important;gap:5px!important;font-size:11px!important;line-height:1.25!important;white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important}
+#list>* button,#list>* [class*=target],#list>* [class*=Target],#list>* [class*=price],#list>* [class*=Price],#list>* [class*=signal],#list>* [class*=Signal],#list>* [class*=badge]{display:inline-flex!important;align-items:center!important;width:auto!important;min-width:0!important;max-width:100%!important;padding:4px 7px!important;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important}
+#list>* span,#list>* div{word-break:normal!important;overflow-wrap:normal!important}
+@media(max-width:380px){#list>*{padding:9px 10px!important;column-gap:7px!important}#list>* .symbol{font-size:14px!important}#list>* .day-change{font-size:11px!important}}
+`;document.head.appendChild(s)})();
