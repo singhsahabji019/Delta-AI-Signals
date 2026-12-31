@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - "DeltaAISignalsAndroid_Source (1).zip"
+      - "overrides/index.html.gz"
       - ".github/workflows/android-apk.yml"
 
 permissions:
@@ -27,6 +28,8 @@ jobs:
         run: |
           unzip -q "DeltaAISignalsAndroid_Source (1).zip" -d source
           test -f source/DeltaAISignalsAndroid/app/build.gradle
+          gzip -dc overrides/index.html.gz > source/DeltaAISignalsAndroid/app/src/main/assets/index.html
+          test -s source/DeltaAISignalsAndroid/app/src/main/assets/index.html
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
