@@ -7,6 +7,7 @@ on:
       - "DeltaAISignalsAndroid_Source (1).zip"
       - "overrides/index.html.gz"
       - "overrides/fullscreen-chart.js"
+      - "overrides/dashboard-look.js"
       - "overrides/SignalMonitorService.java"
       - "README.md"
       - ".github/workflows/android-apk.yml"
@@ -37,7 +38,8 @@ jobs:
           p = Path("source/DeltaAISignalsAndroid/app/src/main/assets/index.html")
           html = p.read_text()
           js = Path("overrides/fullscreen-chart.js").read_text()
-          html = html.replace("</body>", "<script>\n" + js + "\n</script>\n</body>")
+          dashboard = Path("overrides/dashboard-look.js").read_text()
+          html = html.replace("</body>", "<script>\n" + js + "\n</script>\n<script>\n" + dashboard + "\n</script>\n</body>")
           # Add the previous completed day's percentage move to each scanned crypto.
           old = "applyCandlePatterns(c);return {...analyze(c),symbol:p.symbol,name:p.underlying_asset_symbol||p.symbol,candles:c,chartCache:{'30m':c}}"
           new = """applyCandlePatterns(c);let previousDayPct=null;try{let daily=await get(API+'/history/candles?resolution=1d&symbol='+encodeURIComponent(p.symbol)+'&start='+(end-4*86400)+'&end='+end);daily=(daily||[]).map(v=>({time:+v.time,open:+v.open,close:+v.close})).filter(v=>v.open>0&&Number.isFinite(v.close)).sort((a,b)=>a.time-b.time);let prev=daily.filter(v=>v.time<Math.floor(end/86400)*86400).at(-1);if(prev)previousDayPct=((prev.close-prev.open)/prev.open)*100}catch(e){}return {...analyze(c),previousDayPct,symbol:p.symbol,name:p.underlying_asset_symbol||p.symbol,candles:c,chartCache:{'30m':c}}"""
