@@ -39,6 +39,22 @@ jobs:
           html = html.replace("</body>", "<script>\n" + js + "\n</script>\n</body>")
           p.write_text(html)
           PY
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path("source/DeltaAISignalsAndroid/app/src/main/AndroidManifest.xml")
+          xml = manifest.read_text()
+          app = re.search(r"<application\\b[^>]*>", xml)
+          if not app:
+              raise SystemExit("Android application tag not found")
+          tag = app.group(0)
+          if re.search(r'android:label="[^"]*"', tag):
+              tag = re.sub(r'android:label="[^"]*"', 'android:label="Delta Signal Pro"', tag)
+          else:
+              tag = tag[:-1] + ' android:label="Delta Signal Pro">'
+          manifest.write_text(xml[:app.start()] + tag + xml[app.end():])
+          print("App display name set to Delta Signal Pro")
+          PY
           test -s source/DeltaAISignalsAndroid/app/src/main/assets/index.html
 
       - name: Set up Gradle
@@ -53,7 +69,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Delta-AI-Signals-debug-apk
+          name: Delta-Signal-Pro-apk
           path: source/DeltaAISignalsAndroid/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
