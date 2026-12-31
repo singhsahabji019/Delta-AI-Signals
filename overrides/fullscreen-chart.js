@@ -6,7 +6,7 @@
  panel.innerHTML='<div class="delta-fs-head"><div><div class="delta-fs-title" id="deltaFsTitle"></div><div style="font-size:12px;color:#91a3bb">फुल स्क्रीन • केवल कैंडलस्टिक</div></div><button class="delta-fs-close" id="deltaFsClose">बंद करें ✕</button></div><div class="delta-fs-tfs" id="deltaFsTfs"><label for="deltaFsTimeframe">Timeframe</label><select id="deltaFsTimeframe"><option value="5m">5 मिनट</option><option value="10m" selected>10 मिनट</option><option value="30m">30 मिनट</option><option value="1h">1 घंटा</option><option value="1d">1 दिन</option></select></div><div class="delta-fs-status" id="deltaFsStatus">डेटा लोड हो रहा है…</div><div class="delta-fs-wrap"><canvas class="delta-fs-canvas" id="deltaFsCanvas"></canvas></div><div class="delta-fs-nav"><button id="deltaFsPrev">← Previous</button><button id="deltaFsPlayPause" aria-pressed="true">⏸ पॉज</button><button id="deltaFsNext">Next →</button></div><div class="delta-fs-note">कोई इंडिकेटर नहीं—सिर्फ OHLC कैंडल्स।</div>';
  document.body.appendChild(panel);
  const $=id=>document.getElementById(id);
- let symbol='',tf='10m',request=0,current=[],symbolList=[],symbolIndex=-1,zoom=1,pan=0,pricePan=0,priceZoom=1,autoTimer=null,isPlaying=true;
+ let symbol='',tf='10m',request=0,current=[],symbolList=[],symbolIndex=-1,zoom=1,pan=0,pricePan=0,priceZoom=1,autoTimer=null,isPlaying=true,tradeLevels={entry:null,sl:null,tp:null};
  function stopAuto(){if(autoTimer){clearInterval(autoTimer);autoTimer=null}}
  function startAuto(){stopAuto();isPlaying=true;$('deltaFsPlayPause').textContent='⏸ पॉज';$('deltaFsPlayPause').setAttribute('aria-pressed','true');if(symbolList.length>1)autoTimer=setInterval(()=>{if(!panel.hidden&&isPlaying)moveSymbol(1)},12000)}
  function close(){stopAuto();panel.hidden=true;document.body.style.overflow='';request++}
@@ -59,6 +59,8 @@
    x.fillRect(xx-cw/2,top,cw,Math.max(1,bottom-top));
    if(engulf){x.strokeStyle='#fff0a6';x.strokeRect(xx-cw/2-.8,top-.8,cw+1.6,Math.max(2,bottom-top)+1.6)}
   });
+  // Trade plan levels: entry, stop loss and target.
+  [{key:'entry',label:'ENTRY',color:'#f5c542'},{key:'sl',label:'STOP LOSS',color:'#ef5350'},{key:'tp',label:'TARGET',color:'#26a69a'}].forEach(q=>{const v=tradeLevels[q.key];if(v==null||!Number.isFinite(v))return;const yy=y(v);if(yy<p.t||yy>priceBottom)return;x.save();x.setLineDash([6,4]);x.strokeStyle=q.color;x.lineWidth=1.5;x.beginPath();x.moveTo(p.l,yy);x.lineTo(w-p.r,yy);x.stroke();x.restore();x.fillStyle=q.color;x.fillRect(w-p.r+2,yy-9,p.r-4,18);x.fillStyle='#fff';x.font='bold 9px system-ui';x.textAlign='center';x.fillText(q.label+' '+fmt(v),w-p.r/2,yy+3)});
   // Last traded price guide and highlighted price label.
   const last=a[a.length-1],lastY=y(last.close);
   if(lastY>=p.t&&lastY<=priceBottom){
@@ -95,7 +97,7 @@
  document.getElementById('list').addEventListener('click',e=>{
   const name=e.target.closest('.symbol');if(!name)return;
   symbolList=[...document.querySelectorAll('#list .card')].map(c=>({symbol:c.querySelector('.symbol')?.dataset.symbol||c.querySelector('.symbol')?.firstChild?.textContent.trim(),side:c.querySelector('.side')})).filter(x=>x.symbol&&x.side&&(x.side.classList.contains('buy')||x.side.classList.contains('sell')));
-  symbol=name.dataset.symbol||name.firstChild?.textContent.trim();symbolIndex=symbolList.findIndex(x=>x.symbol===symbol);if(symbolIndex<0){symbolList.push({symbol});symbolIndex=symbolList.length-1}tf='10m';zoom=1;pan=0;pricePan=0;priceZoom=1;$('deltaFsTitle').textContent=symbol+' • Candlestick';panel.hidden=false;document.body.style.overflow='hidden';startAuto();load();
+  symbol=name.dataset.symbol||name.firstChild?.textContent.trim();const card=name.closest('.card');const rowText=card?.innerText||'';const readLevel=(patterns)=>{for(const re of patterns){const m=rowText.match(re);if(m){const n=Number(String(m[1]).replace(/,/g,''));if(Number.isFinite(n)&&n>0)return n}}return null};tradeLevels={entry:readLevel([/(?:ENTRY|Entry Price)\s*[:@-]?\s*([0-9,.]+)/]),sl:readLevel([/(?:STOP\s*LOSS|STOPLOSS|\bSL\b)\s*[:@-]?\s*([0-9,.]+)/i]),tp:readLevel([/(?:TARGET|\bTP\b)\s*[:@-]?\s*([0-9,.]+)/i])};symbolIndex=symbolList.findIndex(x=>x.symbol===symbol);if(symbolIndex<0){symbolList.push({symbol});symbolIndex=symbolList.length-1}tf='10m';zoom=1;pan=0;pricePan=0;priceZoom=1;$('deltaFsTitle').textContent=symbol+' • Candlestick';panel.hidden=false;document.body.style.overflow='hidden';startAuto();load();
  });
  addEventListener('resize',()=>{if(!panel.hidden&&current.length)draw(current)});
 })();
