@@ -1,0 +1,40 @@
+(()=>{
+const css=`
+:root{color-scheme:dark}
+body{background:#17191e!important;color:#e7e9ed!important;font-family:Arial,system-ui,sans-serif!important}
+#deltaExchangeDash{padding:12px 14px 18px;background:#17191e;color:#e7e9ed}
+#deltaExchangeDash .top{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+#deltaExchangeDash .round{width:38px;height:38px;border:1px solid #343841;border-radius:50%;display:grid;place-items:center;color:#aeb3bd;font-size:20px}
+#deltaExchangeDash input{flex:1;min-width:0;background:#22252d;border:1px solid #353943;border-radius:12px;padding:13px 14px;color:white;font-size:16px;outline:none}
+#deltaExchangeDash .stats{display:flex;justify-content:space-between;border-top:3px solid #12a879;padding-top:13px;margin:4px 0 22px;color:#9da2ad;font-size:14px}
+#deltaExchangeDash .chips{display:flex;gap:8px;overflow:auto;margin-bottom:14px;scrollbar-width:none}
+#deltaExchangeDash button{white-space:nowrap;background:#1a1d23;color:#aeb3bd;border:1px solid #353943;border-radius:10px;padding:10px 14px;font-size:14px}
+#deltaExchangeDash button.active{background:#303541;color:#f3f4f6;border-color:#596170;font-weight:700}
+#deltaExchangeDash button.primary{border-color:#b86a26;color:#ffad62}
+#deltaExchangeDash .subtabs{display:flex;gap:8px;margin-bottom:18px;overflow:auto}
+#deltaExchangeDash .subtabs button.active{background:#303541}
+#deltaExchangeDash .columns{display:flex;justify-content:space-between;color:#858b96;font-size:13px;padding:0 5px 8px;border-bottom:1px solid #292d35}
+#list{display:flex!important;flex-direction:column!important;gap:0!important}
+#list>*{display:block!important;background:transparent!important;border:0!important;border-bottom:1px solid #2a2e36!important;border-radius:0!important;box-shadow:none!important;padding:15px 5px!important;margin:0!important;color:#e7e9ed!important}
+#list .symbol{font-size:17px!important;font-weight:700!important;color:#f0f1f4!important}
+#list .day-change{font-size:12px!important;font-weight:700!important}
+#deltaExchangeDash .foot{display:flex;justify-content:space-around;border-top:1px solid #30343d;margin-top:18px;padding:14px 0 4px;color:#969ba5;font-size:12px}
+#deltaExchangeDash .foot span:first-child{color:#ff9b43}
+`;
+const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+const list=document.getElementById('list');if(!list||document.getElementById('deltaExchangeDash'))return;
+const dash=document.createElement('section');dash.id='deltaExchangeDash';
+dash.innerHTML='<div class="top"><div class="round">◉</div><input id="deltaDashSearch" placeholder="⌕  Crypto खोजें (BTCUSD)"><div class="round">⛶</div><div class="round">▣</div><div class="round">♧</div></div><div class="stats"><span id="deltaDecliners">SELL: --</span><span id="deltaAdvancers">BUY: --</span></div><div class="chips"><button class="primary active">Futures</button><button disabled>Options</button><button disabled>RWA Tokens</button></div><div class="subtabs" id="deltaDashTabs"><button class="active" data-filter="all">All Signals</button><button data-filter="buy">BUY Signals</button><button data-filter="sell">SELL Signals</button></div><div class="columns"><span>Contract / Signal</span><span>Previous day %</span></div>';
+list.parentNode.insertBefore(dash,list);
+const foot=document.createElement('div');foot.className='foot';foot.innerHTML='<span>⌂ Home</span><span>◉ Markets</span><span>⇄ Trade</span><span>▥ Charts</span><span>▣ Portfolio</span>';list.parentNode.insertBefore(foot,list.nextSibling);
+const children=()=>Array.from(list.children);
+function refresh(){
+ const rows=children();let buys=0,sells=0;
+ rows.forEach(el=>{const t=(el.innerText||'').toUpperCase();if(/BUY/.test(t))buys++;if(/SELL/.test(t))sells++});
+ document.getElementById('deltaAdvancers').textContent='Advancers: '+buys;
+ document.getElementById('deltaDecliners').textContent='Decliners: '+sells;
+}
+document.getElementById('deltaDashSearch').addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();children().forEach(el=>el.style.display=(el.innerText||'').toLowerCase().includes(q)?'':'none')});
+document.getElementById('deltaDashTabs').addEventListener('click',e=>{const b=e.target.closest('button[data-filter]');if(!b)return;document.querySelectorAll('#deltaDashTabs button').forEach(x=>x.classList.toggle('active',x===b));const f=b.dataset.filter;children().forEach(el=>{const t=(el.innerText||'').toUpperCase();el.style.display=(f==='all'||(f==='buy'&&t.includes('BUY'))||(f==='sell'&&t.includes('SELL')))?'':'none'})});
+refresh();new MutationObserver(refresh).observe(list,{childList:true,subtree:true});
+})();
