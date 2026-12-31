@@ -6,6 +6,7 @@ on:
     paths:
       - "DeltaAISignalsAndroid_Source (1).zip"
       - "overrides/index.html.gz"
+      - "README.md"
       - ".github/workflows/android-apk.yml"
 
 permissions:
