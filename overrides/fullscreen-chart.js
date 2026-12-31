@@ -45,8 +45,6 @@
  $('deltaFsTfs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tf=b.dataset.tf;load()});
  document.getElementById('list').addEventListener('click',e=>{
   const name=e.target.closest('.symbol');if(!name)return;
-  const card=name.closest('.card'),side=card&&card.querySelector('.side');
-  if(!side||(!side.classList.contains('buy')&&!side.classList.contains('sell')))return;
   symbolList=[...document.querySelectorAll('#list .card')].map(c=>({symbol:c.querySelector('.symbol')?.textContent.trim(),side:c.querySelector('.side')})).filter(x=>x.symbol&&x.side&&(x.side.classList.contains('buy')||x.side.classList.contains('sell')));
   symbol=name.textContent.trim();symbolIndex=symbolList.findIndex(x=>x.symbol===symbol);tf='5m';$('deltaFsTitle').textContent=symbol+' • Candlestick';panel.hidden=false;document.body.style.overflow='hidden';load();
  });
