@@ -3,12 +3,21 @@
  style.textContent='.delta-fs{position:fixed;inset:0;z-index:100000;background:#08111f;color:#f4f7fb;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom);font-family:system-ui,sans-serif}.delta-fs[hidden]{display:none}.delta-fs-head{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;gap:10px}.delta-fs-title{font-size:18px;font-weight:850}.delta-fs-close{border:1px solid #34465f;background:#17263b;color:white;border-radius:9px;padding:9px 13px}.delta-fs-tfs{display:flex;gap:7px;flex-wrap:wrap;padding:8px 0 12px}.delta-fs-tfs button{border:1px solid #24334a;background:#142238;color:#91a3bb;border-radius:7px;padding:9px 12px}.delta-fs-tfs button.active{background:#203d62;border-color:#69a7ff;color:white}.delta-fs-status{font-size:12px;color:#91a3bb;padding:3px 2px 8px}.delta-fs-wrap{flex:1;min-height:0;border:1px solid #24334a;border-radius:12px;background:#091321;padding:8px}.delta-fs-canvas{width:100%;height:100%;display:block}.delta-fs-note{font-size:11px;color:#91a3bb;padding:9px 2px}';
  document.head.appendChild(style);
  const panel=document.createElement('div');panel.className='delta-fs';panel.hidden=true;
- panel.innerHTML='<div class="delta-fs-head"><div><div class="delta-fs-title" id="deltaFsTitle"></div><div style="font-size:12px;color:#91a3bb">फुल स्क्रीन • केवल कैंडलस्टिक</div></div><button class="delta-fs-close" id="deltaFsClose">बंद करें ✕</button></div><div class="delta-fs-tfs" id="deltaFsTfs"><button class="active" data-tf="5m">5 मिनट</button><button data-tf="10m">10 मिनट</button><button data-tf="30m">30 मिनट</button><button data-tf="1h">1 घंटा</button><button data-tf="1d">1 दिन</button></div><div class="delta-fs-status" id="deltaFsStatus">डेटा लोड हो रहा है…</div><div class="delta-fs-wrap"><canvas class="delta-fs-canvas" id="deltaFsCanvas"></canvas></div><div class="delta-fs-note">कोई इंडिकेटर नहीं—सिर्फ OHLC कैंडल्स।</div>';
+ panel.innerHTML='<div class="delta-fs-head"><div><div class="delta-fs-title" id="deltaFsTitle"></div><div style="font-size:12px;color:#91a3bb">फुल स्क्रीन • केवल कैंडलस्टिक</div></div><button class="delta-fs-close" id="deltaFsClose">बंद करें ✕</button></div><div style="display:flex;gap:10px;padding:4px 0 10px"><button class="delta-fs-close" id="deltaFsPrev" style="flex:1">← Previous</button><button class="delta-fs-close" id="deltaFsNext" style="flex:1">Next →</button></div><div class="delta-fs-tfs" id="deltaFsTfs"><button class="active" data-tf="5m">5 मिनट</button><button data-tf="10m">10 मिनट</button><button data-tf="30m">30 मिनट</button><button data-tf="1h">1 घंटा</button><button data-tf="1d">1 दिन</button></div><div class="delta-fs-status" id="deltaFsStatus">डेटा लोड हो रहा है…</div><div class="delta-fs-wrap"><canvas class="delta-fs-canvas" id="deltaFsCanvas"></canvas></div><div class="delta-fs-note">कोई इंडिकेटर नहीं—सिर्फ OHLC कैंडल्स।</div>';
  document.body.appendChild(panel);
  const $=id=>document.getElementById(id);
- let symbol='',tf='5m',request=0,current=[];
+ let symbol='',tf='5m',request=0,current=[],symbolList=[],symbolIndex=-1;
  function close(){panel.hidden=true;document.body.style.overflow='';request++}
  $('deltaFsClose').onclick=close;
+ function moveSymbol(step){
+  if(!symbolList.length)return;
+  symbolIndex=(symbolIndex+step+symbolList.length)%symbolList.length;
+  symbol=symbolList[symbolIndex].symbol;
+  $('deltaFsTitle').textContent=symbol+' • Candlestick';
+  load();
+ }
+ $('deltaFsPrev').onclick=()=>moveSymbol(-1);
+ $('deltaFsNext').onclick=()=>moveSymbol(1);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close()});
  function draw(c){
   current=c||[];const cv=$('deltaFsCanvas'),w=Math.max(280,cv.clientWidth||320),h=Math.max(300,cv.clientHeight||500),dpr=devicePixelRatio||1;
@@ -38,7 +47,8 @@
   const name=e.target.closest('.symbol');if(!name)return;
   const card=name.closest('.card'),side=card&&card.querySelector('.side');
   if(!side||(!side.classList.contains('buy')&&!side.classList.contains('sell')))return;
-  symbol=name.textContent.trim();tf='5m';$('deltaFsTitle').textContent=symbol+' • Candlestick';panel.hidden=false;document.body.style.overflow='hidden';load();
+  symbolList=[...document.querySelectorAll('#list .card')].map(c=>({symbol:c.querySelector('.symbol')?.textContent.trim(),side:c.querySelector('.side')})).filter(x=>x.symbol&&x.side&&(x.side.classList.contains('buy')||x.side.classList.contains('sell')));
+  symbol=name.textContent.trim();symbolIndex=symbolList.findIndex(x=>x.symbol===symbol);tf='5m';$('deltaFsTitle').textContent=symbol+' • Candlestick';panel.hidden=false;document.body.style.overflow='hidden';load();
  });
  addEventListener('resize',()=>{if(!panel.hidden&&current.length)draw(current)});
 })();
