@@ -20,18 +20,57 @@
  $('deltaFsNext').onclick=()=>moveSymbol(1);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)close()});
  function draw(c){
-  if(c)current=c;const cv=$('deltaFsCanvas'),w=Math.max(280,cv.clientWidth||320),h=Math.max(300,cv.clientHeight||500),dpr=devicePixelRatio||1;
-  cv.width=w*dpr;cv.height=h*dpr;const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
-  if(!current.length){x.fillStyle='#91a3bb';x.font='14px system-ui';x.fillText('कैंडल डेटा उपलब्ध नहीं है।',14,28);return}
-  const visible=Math.max(12,Math.min(current.length,Math.floor(120*zoom))),end=Math.max(1,current.length-Math.max(0,pan)),start=Math.max(0,end-visible),a=current.slice(start,end);
-  const p={l:12,r:66,t:16,b:25},pw=w-p.l-p.r,ph=h-p.t-p.b,lo=Math.min(...a.map(v=>v.low)),hi=Math.max(...a.map(v=>v.high)),range=hi-lo||1,shift=pricePan*range*.75,y=v=>p.t+(hi+shift-v)/range*ph;
-  x.strokeStyle='#1b2b40';x.lineWidth=1;x.font='10px system-ui';x.fillStyle='#91a3bb';
-  for(let k=0;k<=5;k++){const val=hi+shift-k*range/5,yy=p.t+k*ph/5;x.beginPath();x.moveTo(p.l,yy);x.lineTo(w-p.r,yy);x.stroke();x.textAlign='left';x.fillText(fmt(val),w-p.r+7,yy+3)}
-  const step=pw/a.length,cw=Math.max(2,Math.min(18,step*.64));
-  a.forEach((v,i)=>{const prev=a[i-1];let engulf=false;if(prev){const prevBear=prev.close<prev.open,prevBull=prev.close>prev.open,curBull=v.close>v.open,curBear=v.close<v.open;engulf=(prevBear&&curBull&&v.open<=prev.close&&v.close>=prev.open)||(prevBull&&curBear&&v.open>=prev.close&&v.close<=prev.open)}const xx=p.l+i*step+step/2,col=engulf?'#ffd43b':(v.close>=v.open?'#20c997':'#ff647c');x.strokeStyle=col;x.fillStyle=col;x.lineWidth=1.5;x.beginPath();x.moveTo(xx,y(v.high));x.lineTo(xx,y(v.low));x.stroke();const top=y(Math.max(v.open,v.close)),bottom=y(Math.min(v.open,v.close));x.fillRect(xx-cw/2,top,cw,Math.max(1.5,bottom-top))});
-  x.fillStyle='#91a3bb';x.textAlign='left';x.fillText(new Date(a[0].time*1000).toLocaleString('en-IN'),p.l,h-7);x.textAlign='right';x.fillText(new Date(a.at(-1).time*1000).toLocaleString('en-IN'),w-p.r,h-7)
- }
- // Touch gestures: pinch = zoom, one-finger drag = horizontal history + vertical price pan.
+  if(c)current=c;
+  const cv=$('deltaFsCanvas'),w=Math.max(280,cv.clientWidth||320),h=Math.max(300,cv.clientHeight||500),dpr=devicePixelRatio||1;
+  cv.width=w*dpr;cv.height=h*dpr;
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  x.fillStyle='#0b0e11';x.fillRect(0,0,w,h);
+  if(!current.length){x.fillStyle='#9aa4ad';x.font='13px system-ui';x.fillText('कैंडल डेटा उपलब्ध नहीं है।',14,28);return}
+  const visible=Math.max(12,Math.min(current.length,Math.floor(110*zoom))),end=Math.max(1,current.length-Math.max(0,pan)),start=Math.max(0,end-visible),a=current.slice(start,end);
+  const p={l:10,r:76,t:28,b:54},volH=Math.max(36,Math.min(68,h*.14)),priceBottom=h-p.b-volH,priceH=priceBottom-p.t,pw=w-p.l-p.r;
+  const lo=Math.min(...a.map(v=>v.low)),hi=Math.max(...a.map(v=>v.high)),range=(hi-lo)||Math.max(1,hi*.002),pad=range*.08,low=lo-pad,high=hi+pad,span=high-low,shift=pricePan*span*.75;
+  const y=v=>p.t+(high+shift-v)/span*priceH;
+  const maxVol=Math.max(1,...a.map(v=>v.volume||0));
+  x.font='10px system-ui';x.lineWidth=1;
+  // TradingView-style chart grid and right price scale.
+  for(let k=0;k<=6;k++){
+   const val=high+shift-k*span/6,yy=p.t+k*priceH/6;
+   x.strokeStyle='#20262d';x.beginPath();x.moveTo(p.l,yy);x.lineTo(w-p.r,yy);x.stroke();
+   x.fillStyle='#9aa4ad';x.textAlign='left';x.fillText(fmt(val),w-p.r+7,yy+3);
+  }
+  const step=pw/a.length,cw=Math.max(1,Math.min(16,step*.68));
+  // Vertical time grid.
+  for(let k=0;k<=5;k++){const xx=p.l+k*pw/5;x.strokeStyle='#171d24';x.beginPath();x.moveTo(xx,p.t);x.lineTo(xx,h-p.b);x.stroke()}
+  // Volume histogram in a separate lower pane.
+  x.fillStyle='#8b949e';x.textAlign='left';x.fillText('VOL',p.l+3,h-p.b+12);
+  a.forEach((v,i)=>{
+   const xx=p.l+i*step+step/2,up=v.close>=v.open,col=up?'#26a69a':'#ef5350';
+   const vh=Math.max(1,(v.volume||0)/maxVol*(volH-17));
+   x.globalAlpha=.55;x.fillStyle=col;x.fillRect(xx-cw/2,h-p.b+volH-vh,cw,vh);x.globalAlpha=1;
+   let engulf=false;const prev=a[i-1];
+   if(prev){const pb=prev.close<prev.open,pu=prev.close>prev.open,cb=v.close>v.open,cs=v.close<v.open;engulf=(pb&&cb&&v.open<=prev.close&&v.close>=prev.open)||(pu&&cs&&v.open>=prev.close&&v.close<=prev.open)}
+   const color=engulf?'#f5c542':col;
+   x.strokeStyle=color;x.fillStyle=color;x.lineWidth=1.2;
+   x.beginPath();x.moveTo(xx,y(v.high));x.lineTo(xx,y(v.low));x.stroke();
+   const top=y(Math.max(v.open,v.close)),bottom=y(Math.min(v.open,v.close));
+   x.fillRect(xx-cw/2,top,cw,Math.max(1,bottom-top));
+   if(engulf){x.strokeStyle='#fff0a6';x.strokeRect(xx-cw/2-.8,top-.8,cw+1.6,Math.max(2,bottom-top)+1.6)}
+  });
+  // Last traded price guide and highlighted price label.
+  const last=a[a.length-1],lastY=y(last.close);
+  if(lastY>=p.t&&lastY<=priceBottom){
+   x.save();x.setLineDash([4,4]);x.strokeStyle='#26a69a';x.beginPath();x.moveTo(p.l,lastY);x.lineTo(w-p.r,lastY);x.stroke();x.restore();
+   x.fillStyle=last.close>=last.open?'#26a69a':'#ef5350';x.fillRect(w-p.r+2,lastY-9,p.r-4,18);
+   x.fillStyle='#fff';x.textAlign='center';x.font='bold 10px system-ui';x.fillText(fmt(last.close),w-p.r/2,lastY+3);
+  }
+  // Time axis labels.
+  x.strokeStyle='#303841';x.beginPath();x.moveTo(p.l,h-p.b);x.lineTo(w-p.r,h-p.b);x.stroke();
+  x.fillStyle='#9aa4ad';x.font='10px system-ui';
+  for(let k=0;k<=4;k++){const idx=Math.min(a.length-1,Math.floor(k*(a.length-1)/4)),v=a[idx];if(!v)continue;const xx=p.l+idx*step+step/2;x.textAlign=k===0?'left':k===4?'right':'center';const dt=new Date(v.time*1000);x.fillText(tf==='1d'?dt.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}):dt.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),xx,h-13)}
+  // OHLC strip, similar to TradingView's chart legend.
+  x.font='bold 11px system-ui';x.textAlign='left';x.fillStyle='#d1d4dc';
+  x.fillText('O '+fmt(last.open)+'   H '+fmt(last.high)+'   L '+fmt(last.low)+'   C '+fmt(last.close),p.l,p.t-10);
+ } // Touch gestures: pinch = zoom, one-finger drag = horizontal history + vertical price pan.
  const canvas=$('deltaFsCanvas');canvas.style.touchAction='none';let pts=new Map(),lastPinch=0,lastX=0,lastY=0;
  function pinchDistance(){const p=[...pts.values()];return p.length>=2?Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y):0}
  canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pts.size===1){lastX=e.clientX;lastY=e.clientY}else if(pts.size===2)lastPinch=pinchDistance()});
