@@ -46,7 +46,7 @@
  document.getElementById('list').addEventListener('click',e=>{
   const name=e.target.closest('.symbol');if(!name)return;
   symbolList=[...document.querySelectorAll('#list .card')].map(c=>({symbol:c.querySelector('.symbol')?.textContent.trim(),side:c.querySelector('.side')})).filter(x=>x.symbol&&x.side&&(x.side.classList.contains('buy')||x.side.classList.contains('sell')));
-  symbol=name.textContent.trim();symbolIndex=symbolList.findIndex(x=>x.symbol===symbol);tf='5m';$('deltaFsTitle').textContent=symbol+' • Candlestick';panel.hidden=false;document.body.style.overflow='hidden';load();
+  symbol=name.dataset.symbol||name.textContent.trim().split(/\\s+/)[0];symbolIndex=symbolList.findIndex(x=>x.symbol===symbol);tf='5m';$('deltaFsTitle').textContent=symbol+' • Candlestick';panel.hidden=false;document.body.style.overflow='hidden';load();
  });
  addEventListener('resize',()=>{if(!panel.hidden&&current.length)draw(current)});
 })();
